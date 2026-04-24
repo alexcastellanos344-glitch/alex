@@ -1,0 +1,886 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TrackFree — Generador de Pistas Musicales</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #12121a;
+    --surface2: #1a1a26;
+    --border: rgba(255,255,255,0.07);
+    --border-hover: rgba(255,255,255,0.14);
+    --accent: #7c5cfc;
+    --accent2: #c084fc;
+    --accent-glow: rgba(124,92,252,0.25);
+    --text: #f0eeff;
+    --muted: #8b87a8;
+    --muted2: #5a5670;
+    --success: #4ade80;
+    --tag-bg: rgba(124,92,252,0.12);
+    --tag-border: rgba(124,92,252,0.3);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 400;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Background texture */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 60% 50% at 20% 20%, rgba(124,92,252,0.08) 0%, transparent 70%),
+      radial-gradient(ellipse 50% 40% at 80% 80%, rgba(192,132,252,0.06) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .app-wrap {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: 1fr 340px;
+    min-height: 100vh;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+
+  /* LEFT PANEL */
+  .main-panel {
+    padding: 48px 40px 48px 48px;
+    border-right: 1px solid var(--border);
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 48px;
+  }
+
+  .logo-icon {
+    width: 36px;
+    height: 36px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+  }
+
+  .logo-name {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 20px;
+    letter-spacing: -0.03em;
+    color: var(--text);
+  }
+
+  .logo-badge {
+    font-size: 10px;
+    font-weight: 500;
+    padding: 3px 8px;
+    background: var(--tag-bg);
+    border: 1px solid var(--tag-border);
+    border-radius: 20px;
+    color: var(--accent2);
+    letter-spacing: 0.05em;
+  }
+
+  h1 {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 34px;
+    letter-spacing: -0.04em;
+    line-height: 1.1;
+    margin-bottom: 8px;
+    background: linear-gradient(135deg, #f0eeff 30%, #c084fc);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .subtitle {
+    font-size: 15px;
+    color: var(--muted);
+    margin-bottom: 36px;
+    line-height: 1.5;
+  }
+
+  .section-label {
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted2);
+    margin-bottom: 10px;
+  }
+
+  .chip-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 24px;
+  }
+
+  .chip {
+    padding: 7px 16px;
+    border-radius: 24px;
+    border: 1px solid var(--border-hover);
+    font-size: 13px;
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 400;
+    cursor: pointer;
+    background: var(--surface);
+    color: var(--muted);
+    transition: all 0.18s ease;
+    user-select: none;
+  }
+
+  .chip:hover {
+    border-color: rgba(124,92,252,0.4);
+    color: var(--text);
+    background: var(--surface2);
+  }
+
+  .chip.selected {
+    background: rgba(124,92,252,0.15);
+    border-color: rgba(124,92,252,0.5);
+    color: #d4bfff;
+    font-weight: 500;
+  }
+
+  .slider-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 24px;
+  }
+
+  .slider-row label {
+    font-size: 13px;
+    color: var(--muted);
+    min-width: 70px;
+  }
+
+  input[type=range] {
+    flex: 1;
+    -webkit-appearance: none;
+    height: 3px;
+    background: var(--border-hover);
+    border-radius: 2px;
+    outline: none;
+  }
+
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--accent);
+    cursor: pointer;
+    box-shadow: 0 0 10px var(--accent-glow);
+  }
+
+  .slider-val {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text);
+    min-width: 52px;
+    text-align: right;
+  }
+
+  textarea {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border-hover);
+    border-radius: 12px;
+    padding: 14px 16px;
+    font-size: 14px;
+    font-family: 'DM Sans', sans-serif;
+    color: var(--text);
+    resize: none;
+    min-height: 80px;
+    outline: none;
+    transition: border-color 0.18s;
+    margin-bottom: 24px;
+  }
+
+  textarea::placeholder { color: var(--muted2); }
+  textarea:focus { border-color: rgba(124,92,252,0.5); }
+
+  .btn-gen {
+    width: 100%;
+    padding: 15px;
+    border-radius: 12px;
+    border: none;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: white;
+    font-size: 15px;
+    font-weight: 600;
+    font-family: 'Syne', sans-serif;
+    cursor: pointer;
+    letter-spacing: -0.01em;
+    transition: opacity 0.18s, transform 0.18s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .btn-gen::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, rgba(255,255,255,0.12), transparent);
+    pointer-events: none;
+  }
+
+  .btn-gen:hover { opacity: 0.9; transform: translateY(-1px); }
+  .btn-gen:active { transform: translateY(0); }
+  .btn-gen:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+  /* RESULT */
+  .result-area { margin-top: 28px; }
+
+  .result-card {
+    background: var(--surface);
+    border: 1px solid var(--border-hover);
+    border-radius: 16px;
+    padding: 24px;
+    animation: fadeUp 0.35s ease;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .result-track-header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 18px;
+    padding-bottom: 18px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .track-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    flex-shrink: 0;
+  }
+
+  .track-meta .title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 16px;
+    color: var(--text);
+  }
+
+  .track-meta .sub {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  .result-body {
+    font-size: 14px;
+    line-height: 1.75;
+    color: #ccc8e8;
+    white-space: pre-wrap;
+  }
+
+  .result-body strong {
+    color: var(--accent2);
+    font-weight: 500;
+  }
+
+  .result-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 18px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+  }
+
+  .rtag {
+    font-size: 11px;
+    padding: 4px 10px;
+    border-radius: 20px;
+    background: var(--tag-bg);
+    border: 1px solid var(--tag-border);
+    color: var(--accent2);
+  }
+
+  .result-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 16px;
+  }
+
+  .btn-action {
+    padding: 8px 16px;
+    border-radius: 8px;
+    border: 1px solid var(--border-hover);
+    background: transparent;
+    font-size: 13px;
+    font-family: 'DM Sans', sans-serif;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .btn-action:hover {
+    background: var(--surface2);
+    color: var(--text);
+    border-color: rgba(124,92,252,0.4);
+  }
+
+  .btn-action.save {
+    color: var(--accent2);
+    border-color: var(--tag-border);
+    background: var(--tag-bg);
+  }
+
+  /* RIGHT PANEL — HISTORY */
+  .history-panel {
+    padding: 48px 28px;
+    background: var(--surface);
+    overflow-y: auto;
+    max-height: 100vh;
+    position: sticky;
+    top: 0;
+  }
+
+  .history-header {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 14px;
+    color: var(--text);
+    margin-bottom: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .history-count {
+    font-size: 11px;
+    color: var(--muted2);
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 400;
+  }
+
+  .history-sub {
+    font-size: 12px;
+    color: var(--muted2);
+    margin-bottom: 20px;
+  }
+
+  .history-empty {
+    text-align: center;
+    padding: 48px 16px;
+    color: var(--muted2);
+    font-size: 13px;
+    line-height: 1.6;
+  }
+
+  .history-empty-icon {
+    font-size: 32px;
+    display: block;
+    margin-bottom: 12px;
+    opacity: 0.4;
+  }
+
+  .history-item {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+    margin-bottom: 10px;
+    cursor: pointer;
+    transition: all 0.18s;
+    animation: fadeUp 0.3s ease;
+  }
+
+  .history-item:hover {
+    border-color: var(--border-hover);
+    background: rgba(124,92,252,0.05);
+  }
+
+  .history-item .hi-title {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text);
+    margin-bottom: 4px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .history-item .hi-tags {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .hi-tag {
+    font-size: 10px;
+    padding: 2px 8px;
+    border-radius: 12px;
+    background: var(--tag-bg);
+    color: var(--muted);
+  }
+
+  .history-item .hi-time {
+    font-size: 11px;
+    color: var(--muted2);
+    margin-top: 6px;
+  }
+
+  .hi-del {
+    float: right;
+    font-size: 16px;
+    color: var(--muted2);
+    cursor: pointer;
+    line-height: 1;
+    padding: 0 2px;
+    transition: color 0.15s;
+  }
+  .hi-del:hover { color: #f87171; }
+
+  .clear-btn {
+    width: 100%;
+    margin-top: 8px;
+    padding: 8px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: transparent;
+    font-size: 12px;
+    color: var(--muted2);
+    font-family: 'DM Sans', sans-serif;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .clear-btn:hover { color: #f87171; border-color: rgba(248,113,113,0.3); }
+
+  /* loading animation */
+  .loading-bar {
+    height: 2px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2), var(--accent));
+    background-size: 200% 100%;
+    border-radius: 2px;
+    animation: loading 1.5s infinite;
+    margin-bottom: 24px;
+  }
+
+  @keyframes loading {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+  }
+
+  .generating-msg {
+    text-align: center;
+    padding: 28px;
+    color: var(--muted);
+    font-size: 14px;
+  }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border-hover); border-radius: 4px; }
+
+  @media (max-width: 768px) {
+    .app-wrap { grid-template-columns: 1fr; }
+    .history-panel { position: static; max-height: none; border-top: 1px solid var(--border); padding: 32px 24px; }
+    .main-panel { padding: 32px 24px; }
+    h1 { font-size: 26px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app-wrap">
+
+  <!-- MAIN PANEL -->
+  <div class="main-panel">
+    <div class="logo">
+      <div class="logo-icon">🎵</div>
+      <span class="logo-name">TrackFree</span>
+      <span class="logo-badge">SIN DERECHOS</span>
+    </div>
+
+    <h1>Crea tu pista musical libre</h1>
+    <p class="subtitle">Describe la música que necesitas y obtén una guía completa para producirla sin derechos de autor.</p>
+
+    <p class="section-label">Género musical</p>
+    <div class="chip-grid" id="genre-chips">
+      <div class="chip selected" data-val="Ambient">Ambient</div>
+      <div class="chip" data-val="Lo-fi Hip Hop">Lo-fi Hip Hop</div>
+      <div class="chip" data-val="Electrónica">Electrónica</div>
+      <div class="chip" data-val="Acústica">Acústica</div>
+      <div class="chip" data-val="Cinematic">Cinematic</div>
+      <div class="chip" data-val="Jazz">Jazz</div>
+      <div class="chip" data-val="Rock instrumental">Rock instrumental</div>
+      <div class="chip" data-val="Clásica contemporánea">Clásica</div>
+      <div class="chip" data-val="Synthwave">Synthwave</div>
+      <div class="chip" data-val="Folk">Folk</div>
+    </div>
+
+    <p class="section-label">Estado de ánimo</p>
+    <div class="chip-grid" id="mood-chips">
+      <div class="chip selected" data-val="Relajante">Relajante</div>
+      <div class="chip" data-val="Épico">Épico</div>
+      <div class="chip" data-val="Melancólico">Melancólico</div>
+      <div class="chip" data-val="Alegre">Alegre</div>
+      <div class="chip" data-val="Misterioso">Misterioso</div>
+      <div class="chip" data-val="Motivador">Motivador</div>
+      <div class="chip" data-val="Romántico">Romántico</div>
+      <div class="chip" data-val="Tenso / Thriller">Tenso</div>
+    </div>
+
+    <p class="section-label">Uso previsto</p>
+    <div class="chip-grid" id="use-chips">
+      <div class="chip selected" data-val="YouTube / video">YouTube / video</div>
+      <div class="chip" data-val="Podcast">Podcast</div>
+      <div class="chip" data-val="Meditación">Meditación</div>
+      <div class="chip" data-val="Videojuegos">Videojuegos</div>
+      <div class="chip" data-val="Publicidad">Publicidad</div>
+      <div class="chip" data-val="Streaming">Streaming</div>
+      <div class="chip" data-val="Presentaciones">Presentaciones</div>
+      <div class="chip" data-val="Película / cortometraje">Cine</div>
+    </div>
+
+    <div class="slider-row">
+      <label>Duración</label>
+      <input type="range" min="30" max="360" step="15" value="120" id="dur-slider">
+      <span class="slider-val" id="dur-val">2:00 min</span>
+    </div>
+
+    <div class="slider-row">
+      <label>Tempo</label>
+      <input type="range" min="60" max="180" step="5" value="90" id="bpm-slider">
+      <span class="slider-val" id="bpm-val">90 BPM</span>
+    </div>
+
+    <p class="section-label">Instrucciones adicionales (opcional)</p>
+    <textarea id="extra-prompt" placeholder="Ej: quiero piano suave con cuerdas, que recuerde a una tarde lluviosa en la ciudad..."></textarea>
+
+    <button class="btn-gen" id="gen-btn" onclick="generateTrack()">✦ Generar pista</button>
+
+    <div class="result-area" id="result-area"></div>
+  </div>
+
+  <!-- HISTORY PANEL -->
+  <div class="history-panel">
+    <div class="history-header">
+      Historial
+      <span class="history-count" id="hist-count">0 pistas</span>
+    </div>
+    <p class="history-sub">Pistas guardadas en esta sesión</p>
+    <div id="history-list">
+      <div class="history-empty">
+        <span class="history-empty-icon">🎼</span>
+        Aún no has guardado pistas. Genera una y presiona <strong style="color:var(--accent2)">Guardar</strong>.
+      </div>
+    </div>
+    <button class="clear-btn" id="clear-btn" style="display:none" onclick="clearHistory()">Limpiar historial</button>
+  </div>
+
+</div>
+
+<script>
+  // State
+  let history = JSON.parse(localStorage.getItem('trackfree_history') || '[]');
+  let currentResult = null;
+
+  // Chip selection
+  function setupChips(id) {
+    document.getElementById(id).querySelectorAll('.chip').forEach(c => {
+      c.addEventListener('click', () => {
+        document.getElementById(id).querySelectorAll('.chip').forEach(x => x.classList.remove('selected'));
+        c.classList.add('selected');
+      });
+    });
+  }
+  setupChips('genre-chips');
+  setupChips('mood-chips');
+  setupChips('use-chips');
+
+  // Sliders
+  const durSlider = document.getElementById('dur-slider');
+  const durVal = document.getElementById('dur-val');
+  durSlider.addEventListener('input', () => {
+    const s = parseInt(durSlider.value);
+    durVal.textContent = Math.floor(s/60) + ':' + String(s%60).padStart(2,'0') + ' min';
+  });
+
+  const bpmSlider = document.getElementById('bpm-slider');
+  const bpmVal = document.getElementById('bpm-val');
+  bpmSlider.addEventListener('input', () => {
+    bpmVal.textContent = bpmSlider.value + ' BPM';
+  });
+
+  function getSelected(id) {
+    const el = document.querySelector('#' + id + ' .chip.selected');
+    return el ? el.dataset.val : '';
+  }
+
+  function timeStr() {
+    return new Date().toLocaleTimeString('es-HN', {hour:'2-digit', minute:'2-digit'});
+  }
+
+  // Generate
+  async function generateTrack() {
+    const genre = getSelected('genre-chips');
+    const mood = getSelected('mood-chips');
+    const use = getSelected('use-chips');
+    const dur = durVal.textContent;
+    const bpm = bpmVal.textContent;
+    const extra = document.getElementById('extra-prompt').value.trim();
+    const btn = document.getElementById('gen-btn');
+    const area = document.getElementById('result-area');
+
+    btn.disabled = true;
+    btn.textContent = 'Generando...';
+
+    area.innerHTML = `
+      <div class="loading-bar"></div>
+      <div class="generating-msg">Componiendo tu pista ${genre} ${mood.toLowerCase()}...</div>`;
+
+    const prompt = `Eres un experto en música libre de derechos de autor, producción musical y licencias Creative Commons.
+El usuario quiere crear una pista musical con estas especificaciones:
+- Género: ${genre}
+- Estado de ánimo: ${mood}
+- Uso previsto: ${use}
+- Duración aproximada: ${dur}
+- Tempo sugerido: ${bpm}
+${extra ? '- Detalles: ' + extra : ''}
+
+Genera una guía detallada y profesional. Incluye estas secciones con negritas:
+
+**Nombre sugerido para la pista**
+Un título creativo y descriptivo.
+
+**Descripción de la pista**
+2-3 oraciones que capturen la esencia y atmósfera.
+
+**Estructura musical**
+Detalla intro, desarrollo, clímax y outro con duración aproximada de cada parte.
+
+**Instrumentación recomendada**
+Lista los instrumentos principales y secundarios, con su función en la mezcla.
+
+**Características técnicas**
+Tonalidad sugerida, compás, dinámica, capas sonoras clave.
+
+**Cómo producirla gratis**
+3 herramientas/plataformas gratuitas específicas para este estilo (GarageBand, LMMS, BandLab, Soundtrap, etc.) con un consejo específico para cada una.
+
+**Licencia recomendada**
+Tipo de licencia CC (CC0, CC BY, etc.) y por qué es la mejor opción para este uso.
+
+**Dónde distribuir**
+3-4 plataformas gratuitas para publicar y compartir (Free Music Archive, ccMixter, SoundCloud, etc.)
+
+Escribe en español, con tono entusiasta y profesional. Sé específico y práctico.`;
+
+    try {
+      const resp = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model: 'claude-sonnet-4-20250514',
+          max_tokens: 1000,
+          messages: [{ role: 'user', content: prompt }]
+        })
+      });
+      const data = await resp.json();
+      const text = data.content.map(b => b.text || '').join('');
+
+      currentResult = { genre, mood, use, dur, bpm, text, time: timeStr(), id: Date.now() };
+
+      const formatted = text
+        .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+        .replace(/\n/g, '<br>');
+
+      area.innerHTML = `
+        <div class="result-card">
+          <div class="result-track-header">
+            <div class="track-icon">🎵</div>
+            <div class="track-meta">
+              <div class="title">${genre} · ${mood}</div>
+              <div class="sub">${use} — ${dur} — ${bpm}</div>
+            </div>
+          </div>
+          <div class="result-body" id="result-text">${formatted}</div>
+          <div class="result-tags">
+            <span class="rtag">${genre}</span>
+            <span class="rtag">${mood}</span>
+            <span class="rtag">${use}</span>
+            <span class="rtag">${dur}</span>
+            <span class="rtag">${bpm}</span>
+            <span class="rtag">Uso libre</span>
+          </div>
+          <div class="result-actions">
+            <button class="btn-action save" onclick="saveTrack()">⊕ Guardar</button>
+            <button class="btn-action" onclick="copyResult()">Copiar texto</button>
+            <button class="btn-action" onclick="exportTxt()">Exportar .txt</button>
+          </div>
+        </div>`;
+
+    } catch(e) {
+      area.innerHTML = '<div style="padding:1rem;color:#f87171;font-size:14px;">Error al generar. Intenta de nuevo.</div>';
+    }
+
+    btn.disabled = false;
+    btn.textContent = '✦ Generar pista';
+  }
+
+  // Save
+  function saveTrack() {
+    if (!currentResult) return;
+    history.unshift(currentResult);
+    if (history.length > 20) history = history.slice(0, 20);
+    localStorage.setItem('trackfree_history', JSON.stringify(history));
+    renderHistory();
+    const btn = event.target;
+    btn.textContent = '✓ Guardada';
+    btn.style.color = '#4ade80';
+    btn.style.borderColor = 'rgba(74,222,128,0.3)';
+    setTimeout(() => {
+      btn.textContent = '⊕ Guardar';
+      btn.style.color = '';
+      btn.style.borderColor = '';
+    }, 2000);
+  }
+
+  // Copy
+  function copyResult() {
+    const el = document.getElementById('result-text');
+    if (el) {
+      navigator.clipboard.writeText(el.innerText).then(() => {
+        const btn = event.target;
+        btn.textContent = '✓ Copiado';
+        setTimeout(() => btn.textContent = 'Copiar texto', 2000);
+      });
+    }
+  }
+
+  // Export .txt
+  function exportTxt() {
+    if (!currentResult) return;
+    const el = document.getElementById('result-text');
+    const content = `TRACKFREE — Pista Generada\n` +
+      `Género: ${currentResult.genre} | Mood: ${currentResult.mood} | Uso: ${currentResult.use}\n` +
+      `Duración: ${currentResult.dur} | Tempo: ${currentResult.bpm}\n` +
+      `Generada: ${currentResult.time}\n\n` +
+      `${'─'.repeat(60)}\n\n` +
+      (el ? el.innerText : '');
+    const blob = new Blob([content], {type: 'text/plain;charset=utf-8'});
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `pista-${currentResult.genre.toLowerCase().replace(/\s+/g,'-')}-${Date.now()}.txt`;
+    a.click();
+  }
+
+  // History render
+  function renderHistory() {
+    const list = document.getElementById('history-list');
+    const count = document.getElementById('hist-count');
+    const clearBtn = document.getElementById('clear-btn');
+
+    count.textContent = history.length + ' pista' + (history.length !== 1 ? 's' : '');
+
+    if (history.length === 0) {
+      list.innerHTML = `<div class="history-empty"><span class="history-empty-icon">🎼</span>Aún no has guardado pistas. Genera una y presiona <strong style="color:var(--accent2)">Guardar</strong>.</div>`;
+      clearBtn.style.display = 'none';
+      return;
+    }
+
+    clearBtn.style.display = 'block';
+    list.innerHTML = history.map((item, i) => `
+      <div class="history-item" onclick="loadHistoryItem(${i})">
+        <span class="hi-del" onclick="deleteItem(event,${i})">×</span>
+        <div class="hi-title">${item.genre} — ${item.mood}</div>
+        <div class="hi-tags">
+          <span class="hi-tag">${item.use}</span>
+          <span class="hi-tag">${item.dur}</span>
+          <span class="hi-tag">${item.bpm}</span>
+        </div>
+        <div class="hi-time">${item.time}</div>
+      </div>`).join('');
+  }
+
+  function loadHistoryItem(i) {
+    const item = history[i];
+    currentResult = item;
+    const formatted = item.text
+      .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+      .replace(/\n/g, '<br>');
+
+    document.getElementById('result-area').innerHTML = `
+      <div class="result-card">
+        <div class="result-track-header">
+          <div class="track-icon">🎵</div>
+          <div class="track-meta">
+            <div class="title">${item.genre} · ${item.mood}</div>
+            <div class="sub">${item.use} — ${item.dur} — ${item.bpm}</div>
+          </div>
+        </div>
+        <div class="result-body" id="result-text">${formatted}</div>
+        <div class="result-tags">
+          <span class="rtag">${item.genre}</span>
+          <span class="rtag">${item.mood}</span>
+          <span class="rtag">${item.use}</span>
+          <span class="rtag">${item.dur}</span>
+          <span class="rtag">${item.bpm}</span>
+          <span class="rtag">Uso libre</span>
+        </div>
+        <div class="result-actions">
+          <button class="btn-action" onclick="copyResult()">Copiar texto</button>
+          <button class="btn-action" onclick="exportTxt()">Exportar .txt</button>
+        </div>
+      </div>`;
+
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function deleteItem(e, i) {
+    e.stopPropagation();
+    history.splice(i, 1);
+    localStorage.setItem('trackfree_history', JSON.stringify(history));
+    renderHistory();
+  }
+
+  function clearHistory() {
+    if (confirm('¿Limpiar todo el historial?')) {
+      history = [];
+      localStorage.setItem('trackfree_history', JSON.stringify(history));
+      renderHistory();
+    }
+  }
+
+  // Init
+  renderHistory();
+</script>
+</body>
+</html>
